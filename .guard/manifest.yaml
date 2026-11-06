@@ -7,7 +7,7 @@ spec:
   # commands those policies have no opinion on, by the paths the command touches.
   commandGate:
     target:
-      action: DENY            # used by rules that don't set their own action
+      action: DENY # used by rules that don't set their own action
     rules:
       - to:
           label: cmd-dir
@@ -30,7 +30,7 @@ spec:
   # `protected`); the repository is matched by its origin URL.
   repositoryGate:
     repose:
-      - name: tomo-local/aaaaa
+      - name: tomo-local/guard
         main: main
         protected:
           - main

@@ -30,6 +30,7 @@ go.work.sum
 
 # guard check/record audit logs (local, not shared)
 .guard/logs/
+.guard/samples/
 
 # guard report --format duckdb output: a generated binary database, not source
 *.duckdb

@@ -1,6 +1,6 @@
 ---
 name: guard-reports
-description: Summarize ai-guard-tracker's check/record logs for the user as an insight report, and generate a shareable plain HTML file via `guard report` (or a session-correlated variant written with the Write tool). Use when the user asks for a guard report, wants to see guard activity/stats, or runs /guard-reports.
+description: Summarize ai-guard-tracker's check/record logs for the user as an insight report, and generate a shareable plain HTML file via `guard report`, a Markdown report (human summary on top, AI-directed feedback as the main body), or a session-correlated variant written with the Write tool. Use when the user asks for a guard report, wants to see guard activity/stats, or runs /guard-reports.
 ---
 
 # guard-reports
@@ -51,6 +51,55 @@ This skill's job is:
 5. If the user asks for a specific slice (a date range, one tool, only
    denies), check `guard report -h` for supported flags before assuming
    none exist, and otherwise say that filtering isn't supported yet.
+
+## Markdown report (human summary + AI feedback)
+
+If the user asks for the report as Markdown (`md`, "mdで", a report to feed
+back into an AI agent / CLAUDE.md), write a plain `.md` file to disk with the
+Write tool (default `.guard/report.md`; never the Artifact tool). Unlike
+`guard report --format md` (a mechanical dump), this one is authored: the
+**top is feedback for the human, the main body is feedback for the AI**.
+
+1. Get the aggregates from `guard report --format json` (as in step 1 above).
+2. For the AI section you need the concrete commands, so also read
+   `.guard/logs/check/*.jsonl` and pick out DENY/CONFIRM entries (and
+   `default: true` entries). Use their `raw_command`, `reason`, `next`, and
+   `matched_policies` fields. Group repeated commands; don't list every event.
+3. Write the file in this order:
+
+   ```markdown
+   # guard report (<period>)
+
+   ## For humans
+   <3-5 bullets max: totals, the notable trend/spike/concentration, policy
+   gaps (default/fallback ratio), and what the human should decide or fix
+   (e.g. a policy that is too strict/loose). Numbers included.>
+
+   ## For AI agents   <- the main section; the bulk of the file
+   Written as direct instructions addressed to the AI that will read this
+   file, so it can be pasted into CLAUDE.md or fed to a session as-is.
+   ### Do not do (DENY)
+   - `<command pattern>` -- why it is denied (`reason`) -> what to do
+     instead (`next`). Cite the policy file.
+   ### Ask the user first (CONFIRM)
+   - `<command pattern>` -- why, and what to tell the user when asking.
+   ### Commands that hit no policy (default action)
+   - Commands that fell to the default; suggest the safe form to use, and
+     note that the human may add a policy.
+   ### Habits to change
+   - Repeated mistakes seen in the log (retrying a denied command, using
+     a blocked flag, interrupted runs) with the better approach.
+
+   ## Appendix: aggregates
+   <output of `guard report --format md`, with its "# guard report" H1
+   dropped>
+   ```
+
+4. Keep the AI section concrete and imperative (command patterns, not
+   prose about statistics). Only include rules actually supported by log
+   entries; if there are no DENY/CONFIRM entries, say so instead of
+   inventing guidance. If the logs are empty/small, state that at the top.
+5. Tell the user the file path. Don't print the whole file into chat.
 
 ## Session-correlated insights report
 
